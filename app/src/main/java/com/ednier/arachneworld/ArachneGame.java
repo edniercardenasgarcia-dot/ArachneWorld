@@ -206,3 +206,228 @@ public class ArachneGame extends ApplicationAdapter {
                 }
                 return true;
             }
+            @Override
+            public boolean touchDragged(int sx, int sy, int ptr) {
+                float y = Gdx.graphics.getHeight() - sy;
+                if (ptr == joyPtr) joyKnob.set(sx, y);
+                else if (ptr == camPtr) {
+                    camYaw -= (sx - lastCamTouch.x) * 0.35f;
+                    camPitch = MathUtils.clamp(camPitch - (y - lastCamTouch.y) * 0.25f, -15f, 70f);
+                    lastCamTouch.set(sx, y);
+                }
+                return true;
+            }
+            @Override
+            public boolean touchUp(int sx, int sy, int ptr, int btn) {
+                if (ptr == joyPtr) { joyPtr = -1; joyKnob.set(joyCenter); }
+                if (ptr == camPtr) camPtr = -1;
+                return true;
+            }
+        });
+    }
+
+    private boolean isNearCraftingTable() {
+        int px = Math.round(playerPos.x), py = Math.round(playerPos.y), pz = Math.round(playerPos.z);
+        for (int x = px - 3; x <= px + 3; x++)
+            for (int y = py - 2; y <= py + 3; y++)
+                for (int z = pz - 3; z <= pz + 3; z++)
+                    if ("craft_table".equals(worldBlocks.get(key(x, y, z)))) return true;
+        return false;
+    }
+
+    private Vector3 getTargetCoord(boolean adjacent) {
+        float rad = camYaw * MathUtils.degreesToRadians;
+        int dx = Math.round(-MathUtils.sin(rad)), dz = Math.round(-MathUtils.cos(rad));
+        int bx = Math.round(playerPos.x) + dx, by = Math.round(playerPos.y), bz = Math.round(playerPos.z) + dz;
+        if (!adjacent && !worldBlocks.containsKey(key(bx, by, bz))) by -= 1;
+        return new Vector3(bx, by, bz);
+    }
+
+    private void mineBlock() {
+        attackAnim = 1f;
+        Vector3 c = getTargetCoord(false);
+        String k = key((int)c.x, (int)c.y, (int)c.z);
+        String b = worldBlocks.remove(k);
+        if (b != null) {
+            worldDirty = true;
+            if ("grass_top".equals(b) || "dirt".equals(b)) craft.addItem("Tierra", 1);
+            else if ("stone".equals(b) || "cobble".equals(b)) craft.addItem("Piedra", 1);
+            else if ("wood".equals(b) || "planks".equals(b)) craft.addItem("Madera", 1);
+            else if ("leaves".equals(b)) craft.addItem("Seda", 1);
+            else if ("iron_ore".equals(b)) craft.addItem("Hierro", 1);
+            else if ("diamond_ore".equals(b)) craft.addItem("Diamante", 1);
+            else if ("craft_table".equals(b)) craft.addItem("MesaCrafteo", 1);
+            statusMsg = "Picaste bloque: " + b;
+        }
+    }
+
+    private void placeBlock() {
+        String item = hotbar[selectedSlot];
+        if ("GolemCore".equals(item) && craft.getCount(item) > 0) {
+            craft.addItem(item, -1);
+            entities.add(new Entity("Golem", true, false, new Vector3(playerPos.x + 1.5f, playerPos.y + 1, playerPos.z), mobModels.get("Golem"), 200));
+            statusMsg = "Invocaste un Golem de Hierro aliado!";
+            return;
+        }
+        String bType = null;
+        if ("Tierra".equals(item)) bType = "dirt";
+        else if ("Piedra".equals(item)) bType = "cobble";
+        else if ("Tablones".equals(item)) bType = "planks";
+        else if ("MesaCrafteo".equals(item)) bType = "craft_table";
+        else if ("Antorcha".equals(item)) bType = "diamond_ore";
+        if (bType != null && craft.getCount(item) > 0) {
+            Vector3 c = getTargetCoord(true);
+            String k = key((int)c.x, (int)c.y, (int)c.z);
+            if (!worldBlocks.containsKey(k)) {
+                worldBlocks.put(k, bType);
+                craft.addItem(item, -1);
+                worldDirty = true;
+                statusMsg = "Colocaste: " + item;
+            }
+        }
+    }
+
+    private void doAttackOrUse() {
+        attackAnim = 1f;
+        String item = hotbar[selectedSlot];
+        if ("OrbeEvo".equals(item) && craft.getCount(item) > 0) {
+            craft.addItem(item, -1);
+            evoStage++; maxHp += 50; hp = maxHp;
+            statusMsg = "Evolucionaste a Fase " + evoStage + " (Vida Max: " + maxHp + ")!";
+            return;
+        }
+        for (int i = entities.size() - 1; i >= 0; i--) {
+            Entity e = entities.get(i);
+            if (e.pos.dst(playerPos) < 3.2f) {
+                if ("Corazon".equals(item) && "AracneMacho".equals(e.type) && craft.getCount(item) > 0) {
+                    craft.addItem(item, -1);
+                    entities.add(new Entity("CriaAracne", true, true, new Vector3(e.pos.x, e.pos.y + 0.5f, e.pos.z + 1), babyModel, 80));
+                    statusMsg = "Nacio una Cria de Shiraori y Aracne Macho!";
+                    return;
+                }
+                if (!e.ally) {
+                    int dmg = "Guadana".equals(item) ? 35 : ("PicoPiedra".equals(item) ? 18 : 12);
+                    e.hp -= dmg;
+                    statusMsg = "Golpe a " + e.type + " (-" + dmg + " HP)";
+                    if (e.hp <= 0) {
+                        craft.addItem("Seda", 2);
+                        if ("Enderman".equals(e.type)) craft.addItem("Diamante", 1);
+                        entities.remove(i);
+                        hp = Math.min(maxHp, hp + 10);
+                        statusMsg = "Derrotaste a " + e.type + " (+Seda y +10 Vida Gula)";
+                    }
+                    return;
+                }
+            }
+        }
+    }
+
+    @Override
+    public void render() {
+        float dt = Math.min(Gdx.graphics.getDeltaTime(), 0.05f);
+        updateGame(dt);
+
+        dayTime = (dayTime + dt * 0.006f) % 1f;
+        float sun = 0.35f + 0.65f * Math.max(0f, MathUtils.sin(dayTime * MathUtils.PI2));
+        Gdx.gl.glClearColor(0.45f * sun, 0.72f * sun, 0.98f * sun, 1f);
+        Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT | GL20.GL_DEPTH_BUFFER_BIT);
+
+        if (worldDirty) rebuildVisibleBlocks();
+
+        modelBatch.begin(cam);
+        for (ModelInstance b : visibleBlocks) modelBatch.render(b, env);
+        if (!firstPerson) modelBatch.render(playerInst, env);
+        for (Entity e : entities) modelBatch.render(e.inst, env);
+        modelBatch.end();
+
+        renderHUD();
+    }
+
+    private void updateGame(float dt) {
+        if (attackAnim > 0) attackAnim = Math.max(0, attackAnim - dt * 3.5f);
+
+        float moveX = 0, moveZ = 0;
+        if (joyPtr != -1) {
+            float dx = MathUtils.clamp((joyKnob.x - joyCenter.x) / 60f, -1f, 1f);
+            float dy = MathUtils.clamp((joyKnob.y - joyCenter.y) / 60f, -1f, 1f);
+            float rad = camYaw * MathUtils.degreesToRadians;
+            moveX = dx * MathUtils.cos(rad) - dy * MathUtils.sin(rad);
+            moveZ = -dx * MathUtils.sin(rad) - dy * MathUtils.cos(rad);
+            if (Math.abs(dx) > 0.1f || Math.abs(dy) > 0.1f) {
+                playerYaw = MathUtils.atan2(moveX, moveZ) * MathUtils.radiansToDegrees;
+                walkTime += dt;
+            }
+        }
+
+        float speed = 5.2f + evoStage * 0.4f;
+        float nx = MathUtils.clamp(playerPos.x + moveX * speed * dt, 1f, 30f);
+        float nz = MathUtils.clamp(playerPos.z + moveZ * speed * dt, 1f, 30f);
+        if (!isSolid(nx, playerPos.y + 0.2f, playerPos.z)) {
+            if (Math.round(nx) != Math.round(playerPos.x)) worldDirty = true;
+            playerPos.x = nx;
+        }
+        if (!isSolid(playerPos.x, playerPos.y + 0.2f, nz)) {
+            if (Math.round(nz) != Math.round(playerPos.z)) worldDirty = true;
+            playerPos.z = nz;
+        }
+
+        playerVel.y -= 20f * dt;
+        float ny = playerPos.y + playerVel.y * dt;
+        if (isSolid(playerPos.x, ny - 0.05f, playerPos.z) && playerVel.y <= 0) {
+            playerPos.y = (float)Math.floor(ny - 0.05f) + 1.0f;
+            playerVel.y = 0; onGround = true;
+        } else {
+            playerPos.y = Math.max(1f, ny);
+            onGround = false;
+        }
+
+        playerInst.transform.setToTranslation(playerPos).rotate(Vector3.Y, playerYaw);
+        ArachneModelBuilder.animateEntity(playerInst, walkTime, attackAnim, true);
+
+        updateEntities(dt);
+        updateCamera();
+    }
+
+    private boolean isSolid(float x, float y, float z) {
+        return worldBlocks.containsKey(key(Math.round(x), Math.round(y), Math.round(z)));
+    }
+
+    private void updateEntities(float dt) {
+        for (int i = entities.size() - 1; i >= 0; i--) {
+            Entity e = entities.get(i);
+            e.atkCd = Math.max(0, e.atkCd - dt);
+            Vector3 target = null;
+            if (e.ally) {
+                for (Entity f : entities) if (!f.ally && f.pos.dst(e.pos) < 9f) { target = f.pos; break; }
+                if (target == null && e.pos.dst(playerPos) > 3.2f) target = playerPos;
+            } else {
+                target = playerPos;
+            }
+
+            float yaw = 0;
+            if (target != null && e.pos.dst(target) > 1.4f && e.pos.dst(target) < 16f) {
+                float dx = target.x - e.pos.x, dz = target.z - e.pos.z;
+                float len = (float)Math.sqrt(dx * dx + dz * dz);
+                e.pos.x += (dx / len) * 2.6f * dt;
+                e.pos.z += (dz / len) * 2.6f * dt;
+                yaw = MathUtils.atan2(dx, dz) * MathUtils.radiansToDegrees;
+                e.walkT += dt;
+            }
+            int gy = 1;
+            for (int y = 12; y >= 0; y--) if (worldBlocks.containsKey(key(Math.round(e.pos.x), y, Math.round(e.pos.z)))) { gy = y + 1; break; }
+            e.pos.y = gy;
+
+            if (!e.ally && e.pos.dst(playerPos) < 1.8f && e.atkCd <= 0) {
+                e.atkCd = 1.4f;
+                if ("Creeper".equals(e.type)) {
+                    hp = Math.max(10, hp - 25);
+                    statusMsg = "Un Creeper exploto cerca (-25 HP)!";
+                    entities.remove(i);
+                    continue;
+                } else {
+                    hp = Math.max(10, hp - 8);
+                    statusMsg = e.type + " te ataco (-8 HP)!";
+                }
+            }
+            boolean isSp = e.type.contains("Aracne");
+            e.inst.transform.setToTranslation(e.pos).rotate(Vector3.Y, yaw);
