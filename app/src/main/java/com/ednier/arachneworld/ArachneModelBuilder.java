@@ -5,113 +5,162 @@ import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.VertexAttributes.Usage;
 import com.badlogic.gdx.graphics.g3d.Material;
 import com.badlogic.gdx.graphics.g3d.Model;
+import com.badlogic.gdx.graphics.g3d.ModelInstance;
 import com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute;
+import com.badlogic.gdx.graphics.g3d.model.Node;
 import com.badlogic.gdx.graphics.g3d.utils.MeshPartBuilder;
 import com.badlogic.gdx.graphics.g3d.utils.ModelBuilder;
+import com.badlogic.gdx.math.Vector3;
 
 public class ArachneModelBuilder {
+    private static final long ATTRS = Usage.Position | Usage.Normal;
 
-    public static Model buildAracne(boolean isMale, float scale) {
+    private static Material mat(float r, float g, float b) {
+        return new Material(ColorAttribute.createDiffuse(new Color(r, g, b, 1f)));
+    }
+
+    public static Model createShiraoriModel(boolean isMale, boolean isBaby) {
         ModelBuilder mb = new ModelBuilder();
         mb.begin();
-        long attr = Usage.Position | Usage.Normal;
+        float s = isBaby ? 0.52f : 1.0f;
 
-        Material skin = new Material(ColorAttribute.createDiffuse(isMale ? new Color(0.95f, 0.84f, 0.76f, 1f) : new Color(1.0f, 0.89f, 0.82f, 1f)));
-        Material hair = new Material(ColorAttribute.createDiffuse(isMale ? new Color(0.75f, 0.78f, 0.88f, 1f) : new Color(0.93f, 0.86f, 0.96f, 1f)));
-        Material eyeRed = new Material(ColorAttribute.createDiffuse(isMale ? new Color(0.3f, 0.5f, 0.95f, 1f) : new Color(0.88f, 0.1f, 0.28f, 1f)));
-        Material topCloth = new Material(ColorAttribute.createDiffuse(isMale ? new Color(0.18f, 0.18f, 0.24f, 1f) : new Color(0.98f, 0.98f, 1.0f, 1f)));
-        Material darkTrim = new Material(ColorAttribute.createDiffuse(new Color(0.14f, 0.14f, 0.18f, 1f)));
-        Material shellWhite = new Material(ColorAttribute.createDiffuse(isMale ? new Color(0.25f, 0.24f, 0.32f, 1f) : new Color(0.96f, 0.96f, 0.99f, 1f)));
-        Material spiderEye = new Material(ColorAttribute.createDiffuse(isMale ? new Color(0.2f, 0.7f, 1.0f, 1f) : new Color(0.95f, 0.12f, 0.48f, 1f)));
-        MeshPartBuilder p = mb.part("head", GL20.GL_TRIANGLES, attr, skin);
-        p.box(0, 1.48f * scale, 0.35f * scale, 0.42f * scale, 0.42f * scale, 0.42f * scale);
+        Color skin = isMale ? new Color(0.86f, 0.76f, 0.72f, 1f) : new Color(0.98f, 0.90f, 0.88f, 1f);
+        Color hair = isMale ? new Color(0.16f, 0.14f, 0.22f, 1f) : new Color(0.93f, 0.86f, 0.99f, 1f);
+        Color armor = isMale ? new Color(0.22f, 0.10f, 0.16f, 1f) : new Color(0.96f, 0.94f, 0.99f, 1f);
+        Color spiderCol = isMale ? new Color(0.14f, 0.12f, 0.16f, 1f) : new Color(0.95f, 0.93f, 0.98f, 1f);
+        Color eyeCol = isMale ? new Color(0.95f, 0.15f, 0.25f, 1f) : new Color(0.98f, 0.30f, 0.65f, 1f);
 
-        p = mb.part("eyes", GL20.GL_TRIANGLES, attr, eyeRed);
-        p.box(-0.10f * scale, 1.48f * scale, 0.565f * scale, 0.06f * scale, 0.07f * scale, 0.02f * scale);
-        p.box(0.10f * scale, 1.48f * scale, 0.565f * scale, 0.06f * scale, 0.07f * scale, 0.02f * scale);
+        // Abdomen y cefalotorax aracnido
+        Node body = mb.node();
+        body.id = "spider_body";
+        body.translation.set(0, 0.65f * s, 0);
+        MeshPartBuilder b = mb.part("ceph", GL20.GL_TRIANGLES, ATTRS, new Material(ColorAttribute.createDiffuse(spiderCol)));
+        b.box(0, 0, 0.20f * s, 0.56f * s, 0.38f * s, 0.65f * s);
+        b.box(0, 0.08f * s, -0.45f * s, 0.78f * s, 0.55f * s, 0.82f * s);
+        // Ojos aracnidos frontales
+        MeshPartBuilder eyes = mb.part("sp_eyes", GL20.GL_TRIANGLES, ATTRS, new Material(ColorAttribute.createDiffuse(eyeCol)));
+        eyes.box(-0.16f * s, 0.05f * s, 0.53f * s, 0.10f * s, 0.08f * s, 0.04f * s);
+        eyes.box(0.16f * s, 0.05f * s, 0.53f * s, 0.10f * s, 0.08f * s, 0.04f * s);
 
-        p = mb.part("hair", GL20.GL_TRIANGLES, attr, hair);
-        p.box(0, 1.70f * scale, 0.33f * scale, 0.46f * scale, 0.08f * scale, 0.46f * scale);
-        p.box(0, 1.25f * scale, 0.12f * scale, 0.48f * scale, 0.88f * scale, 0.10f * scale);
-        p.box(-0.23f * scale, 1.42f * scale, 0.35f * scale, 0.06f * scale, 0.48f * scale, 0.44f * scale);
-        p.box(0.23f * scale, 1.42f * scale, 0.35f * scale, 0.06f * scale, 0.48f * scale, 0.44f * scale);
-        if (!isMale) {
-            p.box(0.18f * scale, 1.18f * scale, 0.54f * scale, 0.08f * scale, 0.58f * scale, 0.08f * scale);
+        // Torso humano superior
+        Node torso = mb.node();
+        torso.id = "torso";
+        torso.translation.set(0, 0.85f * s, 0.32f * s);
+        MeshPartBuilder tb = mb.part("torso_m", GL20.GL_TRIANGLES, ATTRS, new Material(ColorAttribute.createDiffuse(armor)));
+        tb.box(0, 0.30f * s, 0, 0.42f * s, 0.56f * s, 0.24f * s);
+        if (!isMale && !isBaby) {
+            MeshPartBuilder bust = mb.part("bust", GL20.GL_TRIANGLES, ATTRS, new Material(ColorAttribute.createDiffuse(armor)));
+            bust.box(-0.10f * s, 0.36f * s, 0.14f * s, 0.17f * s, 0.17f * s, 0.14f * s);
+            bust.box(0.10f * s, 0.36f * s, 0.14f * s, 0.17f * s, 0.17f * s, 0.14f * s);
         }
 
-        p = mb.part("torso", GL20.GL_TRIANGLES, attr, skin);
-        p.box(0, 1.02f * scale, 0.35f * scale, 0.36f * scale, 0.50f * scale, 0.22f * scale);
+        // Cabeza y cabello en capas
+        Node head = mb.node();
+        head.id = "head";
+        head.translation.set(0, 1.44f * s, 0.32f * s);
+        MeshPartBuilder hb = mb.part("head_m", GL20.GL_TRIANGLES, ATTRS, new Material(ColorAttribute.createDiffuse(skin)));
+        hb.box(0, 0.20f * s, 0, 0.38f * s, 0.38f * s, 0.38f * s);
+        MeshPartBuilder he = mb.part("h_eyes", GL20.GL_TRIANGLES, ATTRS, new Material(ColorAttribute.createDiffuse(eyeCol)));
+        he.box(-0.09f * s, 0.20f * s, 0.195f * s, 0.07f * s, 0.06f * s, 0.02f * s);
+        he.box(0.09f * s, 0.20f * s, 0.195f * s, 0.07f * s, 0.06f * s, 0.02f * s);
 
-        p = mb.part("choker", GL20.GL_TRIANGLES, attr, darkTrim);
-        p.box(0, 1.26f * scale, 0.35f * scale, 0.22f * scale, 0.04f * scale, 0.22f * scale);
+        Node hairNode = mb.node();
+        hairNode.id = "hair";
+        hairNode.translation.set(0, 1.44f * s, 0.30f * s);
+        MeshPartBuilder hr = mb.part("hair_m", GL20.GL_TRIANGLES, ATTRS, new Material(ColorAttribute.createDiffuse(hair)));
+        hr.box(0, 0.39f * s, 0, 0.42f * s, 0.08f * s, 0.42f * s);
+        hr.box(0, -0.08f * s, -0.20f * s, 0.44f * s, 0.85f * s, 0.10f * s);
+        hr.box(-0.20f * s, 0.05f * s, 0.02f * s, 0.08f * s, 0.55f * s, 0.36f * s);
+        hr.box(0.20f * s, 0.05f * s, 0.02f * s, 0.08f * s, 0.55f * s, 0.36f * s);
 
-        p = mb.part("top", GL20.GL_TRIANGLES, attr, topCloth);
-        p.box(0, 1.12f * scale, 0.35f * scale, 0.38f * scale, 0.26f * scale, 0.24f * scale);
-        if (!isMale) {
-            p.box(-0.09f * scale, 1.11f * scale, 0.48f * scale, 0.15f * scale, 0.15f * scale, 0.12f * scale);
-            p.box(0.09f * scale, 1.11f * scale, 0.48f * scale, 0.15f * scale, 0.15f * scale, 0.12f * scale);
+        // Brazo izquierdo
+        Node armL = mb.node();
+        armL.id = "armL";
+        armL.translation.set(-0.28f * s, 1.35f * s, 0.32f * s);
+        mb.part("armL_m", GL20.GL_TRIANGLES, ATTRS, new Material(ColorAttribute.createDiffuse(skin)))
+          .box(0, -0.24f * s, 0, 0.12f * s, 0.48f * s, 0.12f * s);
+
+        // Brazo derecho + Guadana
+        Node armR = mb.node();
+        armR.id = "armR";
+        armR.translation.set(0.28f * s, 1.35f * s, 0.32f * s);
+        mb.part("armR_m", GL20.GL_TRIANGLES, ATTRS, new Material(ColorAttribute.createDiffuse(skin)))
+          .box(0, -0.24f * s, 0, 0.12f * s, 0.48f * s, 0.12f * s);
+        if (!isMale && !isBaby) {
+            mb.part("scythe_shaft", GL20.GL_TRIANGLES, ATTRS, mat(0.18f, 0.12f, 0.22f))
+              .box(0, -0.45f * s, 0.25f * s, 0.05f * s, 0.05f * s, 1.55f * s);
+            mb.part("scythe_blade", GL20.GL_TRIANGLES, ATTRS, mat(0.92f, 0.85f, 0.99f))
+              .box(-0.22f * s, -0.45f * s, 0.95f * s, 0.55f * s, 0.04f * s, 0.18f * s);
         }
 
-        p = mb.part("arms", GL20.GL_TRIANGLES, attr, skin);
-        p.box(-0.27f * scale, 0.98f * scale, 0.35f * scale, 0.13f * scale, 0.52f * scale, 0.13f * scale);
-        p.box(0.27f * scale, 0.98f * scale, 0.35f * scale, 0.13f * scale, 0.52f * scale, 0.13f * scale);
-        p = mb.part("petals", GL20.GL_TRIANGLES, attr, shellWhite);
-        p.box(0, 0.80f * scale, 0.14f * scale, 0.54f * scale, 0.22f * scale, 0.10f * scale);
-        p.box(-0.25f * scale, 0.78f * scale, 0.34f * scale, 0.10f * scale, 0.18f * scale, 0.34f * scale);
-        p.box(0.25f * scale, 0.78f * scale, 0.34f * scale, 0.10f * scale, 0.18f * scale, 0.34f * scale);
-
-        p = mb.part("spiderHead", GL20.GL_TRIANGLES, attr, shellWhite);
-        p.box(0, 0.62f * scale, 0.42f * scale, 0.48f * scale, 0.28f * scale, 0.40f * scale);
-
-        p = mb.part("spiderEyes", GL20.GL_TRIANGLES, attr, spiderEye);
-        p.box(-0.11f * scale, 0.62f * scale, 0.625f * scale, 0.08f * scale, 0.08f * scale, 0.02f * scale);
-        p.box(0.11f * scale, 0.62f * scale, 0.625f * scale, 0.08f * scale, 0.08f * scale, 0.02f * scale);
-        p.box(-0.20f * scale, 0.66f * scale, 0.625f * scale, 0.05f * scale, 0.05f * scale, 0.02f * scale);
-        p.box(0.20f * scale, 0.66f * scale, 0.625f * scale, 0.05f * scale, 0.05f * scale, 0.02f * scale);
-
-        p = mb.part("abdomen", GL20.GL_TRIANGLES, attr, shellWhite);
-        p.box(0, 0.58f * scale, 0.0f, 0.56f * scale, 0.34f * scale, 0.52f * scale);
-        p.box(0, 0.72f * scale, -0.62f * scale, 0.82f * scale, 0.60f * scale, 0.86f * scale);
-        p.box(-0.46f * scale, 0.86f * scale, -0.45f * scale, 0.16f * scale, 0.26f * scale, 0.22f * scale);
-        p.box(0.46f * scale, 0.86f * scale, -0.45f * scale, 0.16f * scale, 0.26f * scale, 0.22f * scale);
-
-        p = mb.part("abdomenStripe", GL20.GL_TRIANGLES, attr, darkTrim);
-        p.box(0, 0.72f * scale, -0.62f * scale, 0.84f * scale, 0.10f * scale, 0.88f * scale);
-        float[] zOffsets = {0.24f, 0.08f, -0.08f, -0.24f};
-        float[] spreadZ = {0.35f, 0.12f, -0.12f, -0.35f};
+        // 8 patas articuladas en abanico
+        float[] zOff = {0.32f, 0.10f, -0.14f, -0.38f};
+        float[] yawSpread = {32f, 10f, -12f, -35f};
         for (int i = 0; i < 4; i++) {
-            float z0 = zOffsets[i] * scale;
-            float z1 = (zOffsets[i] + spreadZ[i]) * scale;
-
-            p = mb.part("legL" + i, GL20.GL_TRIANGLES, attr, shellWhite);
-            p.box(-0.55f * scale, 0.42f * scale, (z0 + z1) * 0.5f, 0.58f * scale, 0.09f * scale, 0.09f * scale);
-            p = mb.part("tipL" + i, GL20.GL_TRIANGLES, attr, darkTrim);
-            p.box(-0.84f * scale, 0.18f * scale, z1, 0.08f * scale, 0.42f * scale, 0.08f * scale);
-
-            p = mb.part("legR" + i, GL20.GL_TRIANGLES, attr, shellWhite);
-            p.box(0.55f * scale, 0.42f * scale, (z0 + z1) * 0.5f, 0.58f * scale, 0.09f * scale, 0.09f * scale);
-            p = mb.part("tipR" + i, GL20.GL_TRIANGLES, attr, darkTrim);
-            p.box(0.84f * scale, 0.18f * scale, z1, 0.08f * scale, 0.42f * scale, 0.08f * scale);
+            for (int side = -1; side <= 1; side += 2) {
+                Node leg = mb.node();
+                leg.id = (side < 0 ? "legL_" : "legR_") + i;
+                leg.translation.set(side * 0.28f * s, 0.65f * s, zOff[i] * s);
+                leg.rotation.setEulerAngles(side * yawSpread[i], 0, 0);
+                MeshPartBuilder lp = mb.part("lp_" + i + "_" + side, GL20.GL_TRIANGLES, ATTRS, new Material(ColorAttribute.createDiffuse(spiderCol)));
+                lp.box(side * 0.35f * s, 0.12f * s, 0, 0.70f * s, 0.09f * s, 0.09f * s);
+                lp.box(side * 0.68f * s, -0.28f * s, 0, 0.08f * s, 0.76f * s, 0.08f * s);
+            }
         }
-
         return mb.end();
     }
 
-    public static Model buildScythe() {
+    public static Model createMobModel(String type) {
         ModelBuilder mb = new ModelBuilder();
         mb.begin();
-        long attr = Usage.Position | Usage.Normal;
-        Material shaft = new Material(ColorAttribute.createDiffuse(new Color(0.15f, 0.12f, 0.22f, 1f)));
-        Material blade = new Material(ColorAttribute.createDiffuse(new Color(0.92f, 0.88f, 0.98f, 1f)));
-        Material edge = new Material(ColorAttribute.createDiffuse(new Color(0.95f, 0.15f, 0.55f, 1f)));
-
-        MeshPartBuilder p = mb.part("shaft", GL20.GL_TRIANGLES, attr, shaft);
-        p.box(0, 0.65f, 0, 0.05f, 1.65f, 0.05f);
-        p = mb.part("blade", GL20.GL_TRIANGLES, attr, blade);
-        p.box(0.28f, 1.42f, 0, 0.62f, 0.14f, 0.03f);
-        p.box(0.55f, 1.30f, 0, 0.16f, 0.24f, 0.03f);
-        p = mb.part("edge", GL20.GL_TRIANGLES, attr, edge);
-        p.box(0.30f, 1.34f, 0, 0.60f, 0.04f, 0.035f);
+        if ("Creeper".equals(type)) {
+            Material green = mat(0.18f, 0.72f, 0.18f);
+            Material dark = mat(0.05f, 0.05f, 0.05f);
+            mb.part("body", GL20.GL_TRIANGLES, ATTRS, green).box(0, 0.9f, 0, 0.5f, 0.9f, 0.3f);
+            Node head = mb.node(); head.id = "head"; head.translation.set(0, 1.55f, 0);
+            mb.part("head_m", GL20.GL_TRIANGLES, ATTRS, green).box(0, 0, 0, 0.5f, 0.5f, 0.5f);
+            mb.part("face", GL20.GL_TRIANGLES, ATTRS, dark).box(-0.11f, 0.06f, 0.26f, 0.10f, 0.10f, 0.02f);
+            mb.part("face2", GL20.GL_TRIANGLES, ATTRS, dark).box(0.11f, 0.06f, 0.26f, 0.10f, 0.10f, 0.02f);
+            mb.part("mouth", GL20.GL_TRIANGLES, ATTRS, dark).box(0, -0.10f, 0.26f, 0.18f, 0.14f, 0.02f);
+            addBipedLimbs(mb, green, green, 0.45f, false);
+        } else if ("Golem".equals(type)) {
+            Material iron = mat(0.82f, 0.80f, 0.78f);
+            Material vine = mat(0.25f, 0.60f, 0.22f);
+            mb.part("body", GL20.GL_TRIANGLES, ATTRS, iron).box(0, 1.55f, 0, 1.15f, 1.10f, 0.65f);
+            mb.part("vine", GL20.GL_TRIANGLES, ATTRS, vine).box(0.2f, 1.6f, 0.34f, 0.35f, 0.7f, 0.04f);
+            Node head = mb.node(); head.id = "head"; head.translation.set(0, 2.35f, 0.1f);
+            mb.part("head_m", GL20.GL_TRIANGLES, ATTRS, iron).box(0, 0, 0, 0.52f, 0.62f, 0.52f);
+            mb.part("nose", GL20.GL_TRIANGLES, ATTRS, iron).box(0, -0.08f, 0.30f, 0.14f, 0.24f, 0.14f);
+            addBipedLimbs(mb, iron, iron, 1.0f, true);
+        } else if ("Wolf".equals(type)) {
+            Material fur = mat(0.82f, 0.82f, 0.84f);
+            Material collar = mat(0.90f, 0.15f, 0.15f);
+            mb.part("body", GL20.GL_TRIANGLES, ATTRS, fur).box(0, 0.55f, -0.05f, 0.42f, 0.42f, 0.85f);
+            mb.part("collar", GL20.GL_TRIANGLES, ATTRS, collar).box(0, 0.62f, 0.38f, 0.45f, 0.45f, 0.10f);
+            Node head = mb.node(); head.id = "head"; head.translation.set(0, 0.68f, 0.52f);
+            mb.part("head_m", GL20.GL_TRIANGLES, ATTRS, fur).box(0, 0, 0, 0.40f, 0.40f, 0.40f);
+            mb.part("snout", GL20.GL_TRIANGLES, ATTRS, fur).box(0, -0.08f, 0.26f, 0.22f, 0.18f, 0.22f);
+            addBipedLimbs(mb, fur, fur, 0.38f, false);
+        } else if ("Enderman".equals(type)) {
+            Material blk = mat(0.08f, 0.08f, 0.10f);
+            Material purp = mat(0.85f, 0.20f, 0.95f);
+            mb.part("body", GL20.GL_TRIANGLES, ATTRS, blk).box(0, 1.75f, 0, 0.52f, 0.95f, 0.28f);
+            Node head = mb.node(); head.id = "head"; head.translation.set(0, 2.48f, 0);
+            mb.part("head_m", GL20.GL_TRIANGLES, ATTRS, blk).box(0, 0, 0, 0.50f, 0.50f, 0.50f);
+            mb.part("eyes", GL20.GL_TRIANGLES, ATTRS, purp).box(0, 0, 0.26f, 0.42f, 0.07f, 0.02f);
+            addBipedLimbs(mb, blk, blk, 1.25f, false);
+        } else {
+            // Zombie / Skeleton
+            boolean isSkel = "Skeleton".equals(type);
+            Material headM = isSkel ? mat(0.88f, 0.88f, 0.85f) : mat(0.28f, 0.62f, 0.28f);
+            Material shirtM = isSkel ? mat(0.85f, 0.85f, 0.82f) : mat(0.15f, 0.65f, 0.72f);
+            Material pantsM = isSkel ? mat(0.82f, 0.82f, 0.80f) : mat(0.25f, 0.22f, 0.65f);
+            mb.part("body", GL20.GL_TRIANGLES, ATTRS, shirtM).box(0, 1.15f, 0, 0.52f, 0.75f, 0.28f);
+            Node head = mb.node(); head.id = "head"; head.translation.set(0, 1.78f, 0);
+            mb.part("head_m", GL20.GL_TRIANGLES, ATTRS, headM).box(0, 0, 0, 0.50f, 0.50f, 0.50f);
+            addBipedLimbs(mb, headM, pantsM, 0.75f, true);
+        }
         return mb.end();
     }
-}
+
+    private static void addBipedLimbs(ModelBuilder mb, Material armMat, Material legMat, float legH, boolean armsForward) {
