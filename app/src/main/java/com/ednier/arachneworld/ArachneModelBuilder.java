@@ -163,4 +163,20 @@ public class ArachneModelBuilder {
         return mb.end();
     }
 
-    private static void addBipedLimbs(ModelBuilder mb, Material armMat, Material legMat, float legH, boolean armsForward) {
+        private static void addBipedLimbs(ModelBuilder mb, Material armMat, Material legMat, float legH, boolean armsForward) {
+        float armW = 0.22f, armH = 0.72f;
+        float legW = 0.24f;
+        for (int s : new int[]{-1, 1}) {
+            Node arm = mb.node();
+            arm.id = s < 0 ? "armL" : "armR";
+            arm.translation.set(s * 0.42f, legH + 0.65f, 0);
+            if (armsForward) arm.rotation.setEulerAngles(0, 85f, 0);
+            mb.part("arm", GL20.GL_TRIANGLES, ATTRS, armMat).box(0, -armH * 0.45f, 0, armW, armH, armW);
+
+            Node leg = mb.node();
+            leg.id = s < 0 ? "legL" : "legR";
+            leg.translation.set(s * 0.16f, legH, 0);
+            mb.part("leg", GL20.GL_TRIANGLES, ATTRS, legMat).box(0, -legH * 0.5f, 0, legW, legH, legW);
+        }
+    }
+}
