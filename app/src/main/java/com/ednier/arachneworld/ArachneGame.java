@@ -422,6 +422,7 @@ public class ArachneGame extends ApplicationAdapter {
                 if ("Creeper".equals(e.type)) {
                     hp = Math.max(10, hp - 25);
                     statusMsg = "Un Creeper exploto cerca (-25 HP)!";
+                
                     entities.remove(i);
                     continue;
                 } else {
@@ -431,3 +432,27 @@ public class ArachneGame extends ApplicationAdapter {
             }
             boolean isSp = e.type.contains("Aracne");
             e.inst.transform.setToTranslation(e.pos).rotate(Vector3.Y, yaw);
+            float sw = (float)Math.sin(e.walkT * 8f) * 25f;
+            if (isSp) {
+                for (int k = 0; k < 8; k++) {
+                    Node leg = e.inst.getNode("leg" + k);
+                    if (leg != null) leg.rotation.setEulerAngles(0, (k % 2 == 0 ? sw : -sw), 0);
+                }
+            } else {
+                Node lL = e.inst.getNode("legL"), lR = e.inst.getNode("legR");
+                if (lL != null) lL.rotation.setEulerAngles(0, sw, 0);
+                if (lR != null) lR.rotation.setEulerAngles(0, -sw, 0);
+            }
+            e.inst.calculateTransforms();
+        }
+    }
+    @Override
+    public void dispose() {
+        modelBatch.dispose();
+        hudBatch.dispose();
+        font.dispose();
+        shapeRenderer.dispose();
+        for (Model m : models.values()) m.dispose();
+        for (Entity e : entities) e.inst.model.dispose();
+    }
+}
