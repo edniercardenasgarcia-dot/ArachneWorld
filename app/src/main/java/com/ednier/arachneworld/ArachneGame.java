@@ -432,27 +432,35 @@ public class ArachneGame extends ApplicationAdapter {
             }
             boolean isSp = e.type.contains("Aracne");
             e.inst.transform.setToTranslation(e.pos).rotate(Vector3.Y, yaw);
-            float sw = (float)Math.sin(e.walkT * 8f) * 25f;
-            if (isSp) {
-                for (int k = 0; k < 8; k++) {
-                    Node leg = e.inst.getNode("leg" + k);
-                    if (leg != null) leg.rotation.setEulerAngles(0, (k % 2 == 0 ? sw : -sw), 0);
-                }
-            } else {
-                Node lL = e.inst.getNode("legL"), lR = e.inst.getNode("legR");
-                if (lL != null) lL.rotation.setEulerAngles(0, sw, 0);
-                if (lR != null) lR.rotation.setEulerAngles(0, -sw, 0);
-            }
-            e.inst.calculateTransforms();
+                        ArachneModelBuilder.animateEntity(e.inst, e.walkT, 0f, isSp);
         }
+    }
+
+    private void updateCamera() {
+        float radY = (playerYaw + camYaw) * MathUtils.degreesToRadians;
+        float radP = camPitch * MathUtils.degreesToRadians;
+        float fx = MathUtils.sin(radY), fz = MathUtils.cos(radY);
+        if (firstPerson) {
+            cam.position.set(playerPos.x + fx * 0.4f, playerPos.y + 1.45f, playerPos.z + fz * 0.4f);
+            cam.direction.set(fx * MathUtils.cos(radP), -MathUtils.sin(radP), fz * MathUtils.cos(radP)).nor();
+        } else {
+            float dist = 5.5f * MathUtils.cos(radP);
+            cam.position.set(playerPos.x - fx * dist, playerPos.y + 1.2f + 5.5f * MathUtils.sin(radP), playerPos.z - fz * dist);
+            cam.lookAt(playerPos.x, playerPos.y + 1.1f, playerPos.z);
+        }
+        cam.up.set(Vector3.Y);
+        cam.update();
     }
     @Override
     public void dispose() {
-        modelBatch.dispose();
-        hudBatch.dispose();
-        font.dispose();
-        shapeRenderer.dispose();
-        for (Model m : models.values()) m.dispose();
-        for (Entity e : entities) e.inst.model.dispose();
+        if (modelBatch != null) modelBatch.dispose();
+        if (uiBatch != null) uiBatch.dispose();
+        if (font != null) font.dispose();
+        if (shapes != null) shapes.dispose();
+        if (shiraoriModel != null) shiraoriModel.dispose();
+        if (maleModel != null) maleModel.dispose();
+        if (babyModel != null) babyModel.dispose();
+        for (Model m : blockModels.values()) if (m != null) m.dispose();
+        for (Model m : mobModels.values()) if (m != null) m.dispose();
     }
 }
