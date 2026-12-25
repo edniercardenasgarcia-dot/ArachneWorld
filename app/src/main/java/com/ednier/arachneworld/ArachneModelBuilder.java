@@ -179,4 +179,22 @@ public class ArachneModelBuilder {
             mb.part("leg", GL20.GL_TRIANGLES, ATTRS, legMat).box(0, -legH * 0.5f, 0, legW, legH, legW);
         }
     }
+        public static void animateEntity(ModelInstance inst, float walkT, float atkT, boolean isSpider) {
+        if (inst == null) return;
+        float sw = (float)Math.sin(walkT * 8f) * 25f;
+        if (isSpider) {
+            for (int k = 0; k < 8; k++) {
+                com.badlogic.gdx.graphics.g3d.model.Node leg = inst.getNode("leg" + k);
+                if (leg != null) leg.rotation.setEulerAngles(0, (k % 2 == 0 ? sw : -sw), 0);
+            }
+        } else {
+            com.badlogic.gdx.graphics.g3d.model.Node lL = inst.getNode("legL"), lR = inst.getNode("legR");
+            if (lL != null) lL.rotation.setEulerAngles(0, sw, 0);
+            if (lR != null) lR.rotation.setEulerAngles(0, -sw, 0);
+        }
+        com.badlogic.gdx.graphics.g3d.model.Node armR = inst.getNode("armR");
+        if (armR != null && atkT > 0) armR.rotation.setEulerAngles(0, (float)Math.sin(atkT * 15f) * 65f, 0);
+        inst.calculateTransforms();
+    }
+
 }
